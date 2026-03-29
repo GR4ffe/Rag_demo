@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Chroma / local db
+chroma_db/
+*.sqlite3
+
+# Source documents (keep local PDFs out of repo)
+data/
+
+# VS Code
+.vscode/
+
