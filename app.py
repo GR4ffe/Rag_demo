@@ -6,19 +6,44 @@ from langchain_community.embeddings import OllamaEmbeddings
 from langchain_community.vectorstores import Chroma
 from langchain_community.llms import Ollama
 
-from config import (
-    ANSWER_MAX_CONTEXT_CHARS,
-    CHROMA_COLLECTION_NAME,
-    CHUNK_OVERLAP,
-    CHUNK_SIZE,
-    ENABLE_OCR,
-    OLLAMA_BASE_URL,
-    OCR_LANG,
-    OCR_MIN_TEXT_CHARS,
-    PREVIEW_CHARS,
-    TESSERACT_CMD,
-    TOP_K,
-)
+import os
+from dotenv import load_dotenv
+
+# 读取 .env（如不存在则只使用默认值）
+load_dotenv()
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    v = os.getenv(name)
+    if v is None:
+        return default
+    return v.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    v = os.getenv(name)
+    if v is None or v.strip() == "":
+        return default
+    try:
+        return int(v)
+    except ValueError:
+        return default
+
+
+#=======================配置区（来自 .env，可覆盖默认）=========================
+CHUNK_SIZE = _env_int("CHUNK_SIZE", 3000)
+CHUNK_OVERLAP = _env_int("CHUNK_OVERLAP", 300)
+CHROMA_COLLECTION_NAME = os.getenv("CHROMA_COLLECTION_NAME", "rag_demo")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+TOP_K = _env_int("TOP_K", 5)  # query 时取最相关的 5 段
+PREVIEW_CHARS = _env_int("PREVIEW_CHARS", 350)  # 打印每段 chunk 的前多少字符用于预览
+ANSWER_MAX_CONTEXT_CHARS = _env_int("ANSWER_MAX_CONTEXT_CHARS", 18000)
+
+# OCR 配置
+ENABLE_OCR = _env_bool("ENABLE_OCR", True)
+OCR_MIN_TEXT_CHARS = _env_int("OCR_MIN_TEXT_CHARS", 10)
+OCR_LANG = os.getenv("OCR_LANG", "eng")
+TESSERACT_CMD = os.getenv("TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 
 # OCR (route B): PyMuPDF render + Tesseract
 import io
@@ -29,7 +54,7 @@ import pytesseract
 # Windows: 显式指定 tesseract.exe 路径，避免依赖 PATH
 pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
 
-#=======================配置区=========================
+#=======================主程序区=========================
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Minimal RAG demo (Step 1: CLI skeleton)")
